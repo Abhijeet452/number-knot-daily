@@ -1,0 +1,767 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Number Knot Daily</title>
+<meta name="description" content="Swap and flip four tiles to match trivia clues with the same numerical answer. Close the loop in as few checks as possible. A free new puzzle every day.">
+<meta property="og:title" content="Number Knot Daily">
+<meta property="og:description" content="Eight clues. Four hidden numbers. Swap and flip the tiles to close today’s loop.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://abhijeet452.github.io/number-knot-daily/">
+<link rel="canonical" href="https://abhijeet452.github.io/number-knot-daily/">
+<style>
+:root {
+  --ink: #041337;
+  --paper: #fffae0;
+  --line: clamp(1.6px, .27vh, 3px);
+  --sans: "Avenir Next", "Helvetica Neue", Arial, sans-serif;
+}
+* {box-sizing: border-box}
+body {
+  margin: 0;
+  min-height: 100svh;
+  padding: 14px 0 20px;
+  display: grid;
+  place-items: center;
+  color: var(--ink);
+  background: var(--paper);
+  text-align: center;
+  font-family: Georgia, "Times New Roman", serif;
+}
+main {
+  width: min(95vw, max(390px, 76svh), 680px);
+  container-type: inline-size;
+}
+h1 {
+  margin: 0;
+  font-size: 14.5cqw;
+  line-height: 1.02;
+  letter-spacing: -.052em;
+  -webkit-text-stroke: .044em;
+}
+h1 i {letter-spacing: -.04em}
+p {margin: 0}
+.subtitle {font-size: 4.5cqw; font-weight: bold; margin: 1.1cqw 0 4.1cqw}
+.board {
+  width: 86%;
+  aspect-ratio: 1.145;
+  margin: auto;
+  position: relative;
+  user-select: none;
+}
+button {
+  color: inherit;
+  font: 700 1em var(--sans);
+  cursor: pointer;
+  touch-action: manipulation;
+  background: none;
+  border: none;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+button:disabled {cursor: default; opacity: 1}
+button:focus-visible {outline: 3px solid #2658fa; outline-offset: 4px}
+.tile {
+  position: absolute;
+  border: var(--line) solid;
+  border-radius: 3cqw;
+  box-shadow: .56cqw .8cqw var(--ink);
+  transition: transform .15s, box-shadow .15s;
+}
+.tile.selected {
+  transform: translateY(-.55cqw);
+  outline: .55cqw solid #3353bc;
+  outline-offset: .45cqw;
+  box-shadow: 0 .65cqw var(--ink);
+}
+.top,.bottom {width: 62.5%; height: 20.8%; left: 18.75%}
+.left,.right {width: 23.5%; height: 56%; top: 22%}
+.top {top: 0}
+.bottom {bottom: 0}
+.left {left: 0}
+.right {right: 0}
+.pick {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  font-size: 3.92cqw;
+  letter-spacing: -.028em;
+  line-height: 1.07;
+  border-radius: inherit;
+}
+.vertical .pick {grid-template-columns: auto; grid-template-rows: 1fr 1fr}
+.pick span {
+  display: grid;
+  place-items: center;
+  padding: 0 1.4cqw;
+  text-wrap: balance;
+}
+.tile:not(.vertical) span:first-child {padding-right: max(14px, 3.15cqw)}
+.tile:not(.vertical) span:last-child {padding-left: max(14px, 3.15cqw)}
+.vertical span {padding: 2.2cqw .65cqw}
+.pick span + span {border-left: var(--line) solid}
+.vertical span + span {border-left: none; border-top: var(--line) solid}
+.flip {
+  position: absolute;
+  width: max(36px, 7cqw);
+  aspect-ratio: 1;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%,-50%);
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+}
+.flip svg {
+  background: var(--paper);
+  width: max(23px, 5.4cqw);
+  border: var(--line) solid;
+  border-radius: 50%;
+  padding: .58cqw;
+  transition: transform .2s;
+}
+svg {stroke: currentColor; stroke-width: 2.6; fill: none; stroke-linecap: round; stroke-linejoin: round}
+.flip:active svg {transform: rotate(180deg)}
+@media (hover: hover) {
+  .tile:has(.pick:enabled:hover) {transform: translateY(-.45cqw)}
+  .flip:enabled:hover svg,.tool:hover {background: white}
+  .primary:hover {background: #203767}
+}
+.wires {position: absolute; inset: 0; width: 100%; height: 100%; stroke-width: .74}
+.corner {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 7cqw;
+  aspect-ratio: 1;
+  background: var(--paper);
+  transform: translate(-50%,-50%);
+  border: var(--line) solid;
+  border-radius: 50%;
+  font: 700 4.4cqw/1 var(--sans);
+}
+.nw,.sw {left: 10%}
+.ne,.se {left: 90%}
+.nw,.ne {top: 10%}
+.se,.sw {top: 90%}
+.correct {background: #83edb3; font-size: 3.5cqw}
+.wrong {background: #ffc2b8}
+.score {
+  position: absolute;
+  inset: 25%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  font-weight: bold;
+  font-size: 6.3cqw;
+  letter-spacing: -.035em;
+}
+.score strong {font-size: 15.6cqw; line-height: .98; letter-spacing: -.07em; -webkit-text-stroke: .036em}
+#guide {
+  margin: 4cqw 0;
+  font-size: 4.05cqw;
+  font-weight: bold;
+  line-height: 1.25;
+  min-height: 1.25em;
+}
+.actions {display: flex; justify-content: center; gap: 2cqw}
+.actions button {
+  height: max(44px,10.5cqw);
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+}
+.primary {
+  background: var(--ink);
+  color: white;
+  font-size: max(18px,4.7cqw);
+  letter-spacing: -.03em;
+  width: 43%;
+}
+.tool {aspect-ratio: 1; border: var(--line) solid; font-size: max(24px,6.2cqw)}
+.tool svg {width: 60%}
+dialog {
+  color: var(--ink);
+  background: var(--paper);
+  border: 2px solid;
+  border-radius: 22px;
+  width: min(90vw, 380px);
+  padding: 24px;
+  box-shadow: 4px 6px var(--ink);
+}
+dialog::backdrop {background: #04133766}
+h2 {margin: 0 0 16px; font-size: 32px}
+dialog p {text-align: left; font: 500 17px/1.4 var(--sans); margin-bottom: 18px}
+dialog button {font-size: 18px; background: var(--ink); color: white; border-radius: 40px; padding: 12px 30px}
+@media (max-width: 510px) {
+  .board {width: 98%}
+  h1 {font-size: 16cqw}
+  .subtitle {font-size: 4.8cqw; margin: 2cqw 0 7cqw}
+  .pick {font-size: 4.15cqw}
+  .corner {width: 8cqw}
+  #guide {margin: 7cqw 0; font-size: 4.3cqw}
+  .actions {gap: 3cqw}
+  .primary {width: 51%}
+  .actions button {height: 13cqw; min-height: 44px}
+}
+@media (prefers-reduced-motion: reduce) {* {transition: none !important}}
+main {width: min(95vw, max(370px, 67svh), 645px)}
+nav,footer,#warning {font: 600 clamp(13px, 3.1cqw, 18px)/1.4 var(--sans)}
+nav {display:flex; justify-content:space-between; align-items:center; width:86%; margin:1.6cqw auto 2.5cqw; border-block:1px solid #04133745}
+#stats {display:flex;align-items:center;gap:.45em; min-height:42px}
+#stats svg {width:1em}
+#stats:hover {text-decoration:underline}
+footer {margin-top:3cqw; font-variant-numeric:tabular-nums}
+#warning {color:#983117}
+#guide {margin:3cqw 0; min-height:1.3em}
+#numbers {display:grid; grid-template-columns: 1fr 1fr; gap:12px; margin:20px 0}
+#numbers div {display:flex; flex-direction:column-reverse;background:#9ed7ff61;border-radius:12px;padding:10px 0}
+#numbers div:nth-child(2),#numbers div:nth-child(3) {background:#e3c1fa85}
+dt,.note,#feedback {font: 600 14px/1.45 var(--sans)}
+dd {font:bold 30px Georgia,serif; margin:0}
+textarea {resize:none; border:1px solid #04133745; border-radius:12px; padding:12px; background:white; color:inherit; font: 16px/1.5 var(--sans); width:100%}
+#feedback {min-height:28px}
+#results button {padding:10px 21px}
+.close {background:none;color:inherit;font-size:16px;margin-top:10px}
+#reset:disabled {opacity:.35}
+.pick span {overflow-wrap:normal; min-width:0; min-height:0}
+.pick {grid-template-columns:repeat(2,minmax(0,1fr))}
+.vertical .pick {grid-template-columns:100%;grid-template-rows:repeat(2,minmax(0,1fr))}
+@media(max-width:510px){
+  nav {width:96%}
+  .subtitle {margin:2cqw 0 4cqw}
+  #guide {margin:4cqw 0}
+}
+@media(max-height:650px) and (max-width:510px){
+  body {padding:5px 0}
+  h1 {font-size:12cqw}
+  #stats {min-height:34px}
+  nav {margin:1cqw auto}
+  #guide,footer {margin:2.5cqw 0}
+}
+h1 {font-size: 9.45cqw; letter-spacing: -.045em}
+@media (max-height:650px) and (max-width:510px) {h1 {font-size:8.7cqw}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Number <i>Knot</i> Daily</h1>
+  <nav aria-label="Daily puzzle">
+    <span id="edition"></span>
+    <button id="stats" aria-label="View statistics">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20v-6m8 6V4m8 16V9" stroke-width="4"/></svg>
+      <span id="streak"></span>
+    </button>
+  </nav>
+  <p class="subtitle">Connect clues with the same number.</p>
+  <div class="board" role="group" aria-label="Trivia tiles">
+    <svg class="wires" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M10 23V10H20 M80 10H90V23 M90 77V90H80 M20 90H10V77"/>
+    </svg>
+    <div class="corner nw">?</div><div class="corner ne">?</div>
+    <div class="corner se">?</div><div class="corner sw">?</div>
+    <div class="score"><strong id="score">0/4</strong><span id="label">matches</span></div>
+  </div>
+  <p id="guide" role="status"></p>
+  <div class="actions">
+    <button class="tool" id="reset" aria-label="Reset puzzle" title="Reset puzzle">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 4v6h-6 M21 10a9 9 0 1 0-.6 6"/></svg>
+    </button>
+    <button class="primary" id="check">Check loop</button>
+    <button class="tool" id="help" aria-label="How to play">?</button>
+  </div>
+  <footer><span id="attempts"></span> · Next loop in <span id="timer"></span></footer>
+  <p id="warning" role="alert"></p>
+</main>
+<dialog id="history" aria-labelledby="statsTitle">
+  <h2 id="statsTitle">Your stats</h2>
+  <dl id="numbers"></dl>
+  <p class="note">A day counts once you move a tile or check the loop. Solve on consecutive UTC days to grow your streak. Stats stay in this browser. Hits counts page loads, starts and solves in aggregate.</p>
+  <form method="dialog"><button>Back to puzzle</button></form>
+</dialog>
+<dialog id="results" aria-labelledby="resultTitle">
+  <h2 id="resultTitle">Loop closed!</h2>
+  <textarea aria-label="Spoiler-free result" id="message" readonly rows="9"></textarea>
+  <div id="feedback" role="status"></div>
+  <button id="copy">Copy</button>
+  <button id="share">Share</button>
+  <form method="dialog"><button class="close">Close</button></form>
+</dialog>
+<template id="piece">
+  <div class="tile">
+    <button class="pick"><span></span><span></span></button>
+    <button class="flip">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h16l-4-4m4 4-4 4M19 16H3l4 4m-4-4 4-4"/></svg>
+    </button>
+  </div>
+</template>
+<dialog id="rules" aria-labelledby="heading">
+  <h2 id="heading">How to play</h2>
+  <p>Follow the line around each corner. The two clues it connects must have the same number as their answer.</p>
+  <p>For example, wheels on a bicycle and wings on a bird both give <b>2</b>.</p>
+  <p>Tap two tiles to swap them. Tap a tile’s arrows to reverse its clues. <b>Check loop</b> shows a number for each match and a × for each miss.</p>
+  <p>Match all four corners to win. Each check counts toward your score. Reset restores the tiles and keeps your check count. A new puzzle opens at midnight UTC.</p>
+  <form method="dialog"><button>Got it</button></form>
+</dialog>
+<script>
+const bank = {"2": ["Eyes on a face", "Wheels on a bike", "Moons of Mars", "Ends of a rope", "Wings on a bird"],
+  "3": ["Sides of a triangle", "Feet in a yard", "Wheels on a trike", "Hearts in an octopus", "Colors on Italy’s flag"],
+  "4": ["Suits in a deck", "Legs on a zebra", "Sides of a square", "Quarters in a dollar", "Strings on a violin"],
+  "5": ["Olympic rings", "Sides of a pentagon", "Cents in a nickel", "Fingers on a hand", "Letters in AUDIO"],
+  "6": ["Faces of a cube", "Legs on an ant", "Sides of a hexagon", "Eggs in half a dozen", "Zeros in a million"],
+  "7": ["Days in a week", "Sides of a heptagon", "Dwarfs in Snow White", "Letters from A to G", "Letters in RAINBOW"],
+  "8": ["Arms on an octopus", "Bits in a byte", "Legs on a spider", "Sides of an octagon", "Pints in a US gallon"],
+  "9": ["Cells in a 3×3 grid", "Lives of a cat", "Square root of 81", "Days in 216 hours", "Squares in tic-tac-toe"],
+  "10": ["Dimes in a dollar", "Years in a decade", "Toes on two feet", "Events in a decathlon", "Cents in a dime"],
+  "12": ["Inches in a foot", "Months in a year", "Eggs in a dozen", "Edges of a cube", "Hours in half a day"],
+  "15": ["Minutes in ¼ hour", "Cents in 3 nickels", "Sides on 5 triangles", "Half of thirty", "Sum of 1 to 5"],
+  "20": ["Dimes in $2", "Years in a score", "Fingers plus toes", "Half of forty", "Nickels in $1"],
+  "24": ["Hours in a day", "Eggs in two dozen", "Inches in two feet", "Months in 2 years", "Letters in Greek ABC"],
+  "60": ["Minutes in an hour", "Seconds in a minute", "Years in 6 decades", "Degrees in ⅙ turn", "Years in 720 months"],
+  "100": ["Years in a century", "Cents in a dollar", "cm in a meter", "Square of ten", "Percent of a whole"],
+  "11": ["Half of 22", "A dozen minus one", "Roman XI", "Hours from 1am to noon", "Prime after 7"],
+  "13": ["Cards in a suit", "Baker’s dozen", "Stripes on US flag", "Roman XIII", "Prime after 11"],
+  "14": ["Days in 2 weeks", "Pounds in a stone", "Lines in a sonnet", "Half of 28", "Roman XIV"],
+  "16": ["Ounces in a pound", "Chess pawns at start", "Square of four", "Cells in a 4×4 grid", "Cups in a US gallon"],
+  "18": ["Half of 3 dozen", "Inches in ½ yard", "Months in 1½ years", "Sides on 3 hexagons", "Roman XVIII"],
+  "21": ["Dots on a die", "Days in 3 weeks", "Blackjack target", "Roman XXI", "Sum of 1 to 6"],
+  "25": ["Cents in a quarter", "Square of five", "Years in ¼ century", "Nickels in $1.25", "Y in A=1 code"],
+  "26": ["English ABC size", "Two baker’s dozens", "Red cards in a deck", "Z in A=1 code", "Roman XXVI"],
+  "28": ["Days in 4 weeks", "Days in Feb 2025", "Sum of 1 to 7", "Tiles in double-six set", "Double fourteen"],
+  "30": ["Days in April", "Minutes in ½ hour", "Days in June", "Years in 3 decades", "Seconds in ½ minute"],
+  "32": ["Chess pieces at start", "Freezing point °F", "Ounces in 2 lb", "Bits in 4 bytes", "Two to power five"],
+  "36": ["Inches in a yard", "Square of six", "Eggs in 3 dozen", "Sum of 1 to 8", "Months in 3 years"],
+  "40": ["Half of 80", "Roman XL", "Nickels in $2", "Years in 4 decades", "Minutes in ⅔ hour"],
+  "50": ["Stars on US flag", "Years in ½ century", "Dimes in $5", "Cents in 2 quarters", "Roman L"],
+  "52": ["Cards in a poker deck", "Weeks in 364 days", "Quarters in $13", "White keys on 88-key piano", "Roman LII"],
+  "27": ["Cube of three", "Spanish ABC size", "Days in 648 hours", "Cubes in a 3×3×3", "Roman XXVII"],
+  "29": ["Days in Feb 2024", "Prime after 23", "Roman XXIX", "Copper’s atomic no.", "Sum of 14 and 15"],
+  "31": ["Days in July", "Prime after 29", "Roman XXXI", "Days in October", "One less than 2⁵"],
+  "42": ["Weeks in 294 days", "Half of 84", "Roman XLII", "Six times seven", "Pips on two dice"],
+  "45": ["Degrees in ⅛ turn", "Sum of 1 to 9", "Minutes in ¾ hour", "Roman XLV", "Half of 90"],
+  "48": ["Hours in 2 days", "Inches in 4 feet", "Eggs in 4 dozen", "Bits in 6 bytes", "Months in 4 years"],
+  "49": ["Square of seven", "Days in 7 weeks", "Roman XLIX", "Half of 98", "Cells in a 7×7 grid"],
+  "54": ["Cards with 2 jokers", "Faces on 9 cubes", "Minutes in 0.9 hours", "Roman LIV", "Squares on six 3×3 grids"],
+  "64": ["Squares on a chessboard", "Bits in 8 bytes", "Square of eight", "Cube of four", "Ounces in 4 lb"],
+  "72": ["Hours in 3 days", "Degrees in ⅕ turn", "Inches in 2 yards", "Months in 6 years", "Eggs in 6 dozen"],
+  "81": ["Half of 162", "Square of nine", "Three to power four", "Sudoku cells (9×9)", "Roman LXXXI"],
+  "90": ["Degrees in ¼ turn", "Minutes in 1½ hours", "Roman XC", "Degrees in right angle", "Years in 9 decades"],
+  "120": ["Minutes in 2 hours", "Degrees in ⅓ turn", "Sum of 1 to 15", "Five factorial", "Eggs in 10 dozen"],
+  "144": ["Units in a gross", "Square of twelve", "Twelve dozen", "Hours in 6 days", "Inches in 4 yards"],
+  "180": ["Degrees in ½ turn", "Triangle angle sum (°)", "Minutes in 3 hours", "Max score in 3 darts", "Months in 15 years"]};
+const schedule = [
+  [[[15, 0, 2], [9, 1, 4], [8, 3, 2], [10, 0, 2]], [-4, 1, 2, -3], [1, 3, 2, 0]],
+  [[[60, 1, 4], [100, 1, 0], [3, 3, 4], [6, 3, 0]], [-2, 3, 4, -1], [2, 0, 1, 3]],
+  [[[24, 0, 3], [20, 2, 1], [7, 3, 1], [12, 4, 2]], [4, -1, -2, 3], [1, 3, 2, 0]],
+  [[[5, 2, 4], [2, 4, 0], [4, 3, 2], [60, 4, 3]], [-4, 3, 2, -1], [2, 0, 1, 3]],
+  [[[100, 0, 3], [3, 4, 2], [9, 3, 0], [6, 4, 3]], [-1, 4, 3, -2], [2, 0, 1, 3]],
+  [[[10, 2, 4], [8, 2, 4], [15, 0, 1], [20, 0, 1]], [-2, 1, 4, -3], [3, 0, 1, 2]],
+  [[[4, 3, 0], [12, 3, 4], [2, 1, 4], [24, 1, 4]], [2, -3, -4, 1], [1, 0, 3, 2]],
+  [[[7, 4, 1], [5, 1, 3], [9, 1, 0], [10, 0, 3]], [3, -4, -1, 2], [2, 0, 1, 3]],
+  [[[15, 4, 0], [100, 1, 3], [60, 1, 3], [3, 1, 2]], [-3, 2, 1, -4], [3, 2, 0, 1]],
+  [[[6, 0, 2], [8, 2, 1], [7, 3, 4], [20, 4, 2]], [3, -4, -1, 2], [2, 1, 3, 0]],
+  [[[2, 1, 3], [5, 1, 4], [4, 4, 1], [12, 0, 2]], [-3, 2, 1, -4], [2, 0, 3, 1]],
+  [[[24, 2, 3], [6, 0, 1], [3, 0, 1], [9, 0, 4]], [2, -1, -4, 3], [3, 0, 2, 1]],
+  [[[100, 4, 0], [8, 0, 3], [10, 4, 1], [15, 3, 0]], [-2, 1, 4, -3], [0, 1, 3, 2]],
+  [[[60, 0, 2], [20, 0, 4], [24, 2, 4], [2, 0, 2]], [-2, 1, 4, -3], [0, 3, 2, 1]],
+  [[[12, 3, 2], [7, 1, 0], [5, 3, 4], [4, 1, 2]], [4, -3, -2, 1], [3, 1, 2, 0]],
+  [[[3, 4, 1], [10, 2, 1], [6, 2, 1], [100, 0, 2]], [4, -1, -2, 3], [3, 1, 0, 2]],
+  [[[9, 2, 3], [15, 4, 3], [8, 4, 0], [60, 4, 2]], [2, -3, -4, 1], [3, 0, 2, 1]],
+  [[[24, 0, 1], [12, 1, 3], [2, 4, 3], [4, 2, 4]], [-1, 2, 3, -4], [0, 2, 3, 1]],
+  [[[5, 0, 3], [20, 2, 3], [7, 4, 0], [9, 1, 2]], [4, -1, -2, 3], [0, 3, 1, 2]],
+  [[[3, 3, 1], [60, 2, 1], [8, 3, 1], [10, 1, 3]], [3, -4, -1, 2], [0, 3, 2, 1]],
+  [[[100, 4, 1], [6, 4, 0], [15, 2, 4], [5, 3, 2]], [1, -4, -3, 2], [2, 3, 1, 0]],
+  [[[24, 0, 4], [4, 0, 4], [12, 0, 3], [2, 0, 1]], [-1, 2, 3, -4], [3, 1, 0, 2]],
+  [[[7, 2, 0], [20, 3, 4], [6, 4, 2], [3, 3, 0]], [-4, 3, 2, -1], [2, 0, 3, 1]],
+  [[[100, 1, 2], [60, 3, 2], [10, 3, 4], [15, 2, 3]], [2, -3, -4, 1], [2, 0, 3, 1]],
+  [[[8, 4, 3], [9, 4, 2], [20, 3, 1], [5, 0, 2]], [-2, 3, 4, -1], [2, 0, 1, 3]],
+  [[[24, 2, 1], [2, 2, 4], [4, 1, 3], [7, 3, 2]], [3, -2, -1, 4], [2, 1, 0, 3]],
+  [[[12, 4, 0], [6, 2, 3], [3, 2, 0], [15, 1, 4]], [4, -1, -2, 3], [2, 0, 1, 3]],
+  [[[60, 3, 0], [8, 0, 1], [100, 4, 3], [9, 1, 3]], [3, -4, -1, 2], [1, 3, 0, 2]],
+  [[[10, 0, 1], [7, 4, 2], [12, 1, 4], [24, 2, 0]], [4, -1, -2, 3], [2, 3, 1, 0]],
+  [[[2, 2, 3], [20, 0, 3], [4, 0, 2], [5, 2, 1]], [-2, 1, 4, -3], [2, 1, 0, 3]],
+  [[[52, 0, 2], [18, 4, 3], [28, 4, 0], [21, 3, 4]], [3, 2, -4, 1], [1, 3, 0, 2]],
+  [[[50, 3, 1], [14, 4, 0], [13, 4, 3], [16, 4, 2]], [2, -1, 3, 4], [0, 1, 3, 2]],
+  [[[32, 0, 1], [25, 0, 2], [36, 2, 3], [30, 3, 2]], [-3, 4, -2, 1], [0, 2, 1, 3]],
+  [[[40, 3, 0], [26, 1, 3], [11, 1, 3], [52, 1, 0]], [-3, -4, -1, 2], [0, 3, 1, 2]],
+  [[[50, 2, 4], [16, 1, 4], [14, 3, 4], [18, 4, 2]], [-4, -1, -3, 2], [3, 1, 2, 0]],
+  [[[13, 2, 3], [28, 3, 1], [21, 2, 4], [11, 1, 4]], [-3, 2, -4, 1], [0, 2, 1, 3]],
+  [[[26, 2, 4], [30, 2, 1], [32, 3, 2], [25, 2, 3]], [2, -1, -4, -3], [2, 1, 0, 3]],
+  [[[36, 0, 4], [40, 4, 0], [14, 1, 4], [50, 1, 0]], [3, -4, 1, 2], [2, 0, 3, 1]],
+  [[[28, 0, 1], [18, 3, 0], [52, 0, 3], [16, 1, 3]], [-1, -2, 4, -3], [3, 2, 1, 0]],
+  [[[21, 1, 2], [13, 4, 0], [36, 0, 3], [30, 0, 1]], [-2, 4, 3, -1], [0, 2, 3, 1]],
+  [[[32, 4, 2], [25, 4, 2], [11, 2, 4], [26, 3, 0]], [-4, 1, -3, 2], [2, 3, 1, 0]],
+  [[[40, 4, 1], [14, 2, 4], [28, 3, 4], [13, 1, 3]], [2, -4, -1, 3], [3, 0, 1, 2]],
+  [[[21, 2, 3], [16, 0, 2], [50, 3, 4], [18, 4, 0]], [-1, -2, 3, 4], [1, 3, 2, 0]],
+  [[[52, 3, 2], [11, 4, 0], [26, 2, 3], [40, 3, 4]], [3, -2, -1, -4], [3, 0, 1, 2]],
+  [[[36, 2, 1], [32, 2, 1], [25, 3, 4], [30, 3, 0]], [2, -3, 1, -4], [3, 0, 1, 2]],
+  [[[18, 1, 0], [50, 1, 2], [21, 0, 3], [28, 4, 1]], [2, -4, -1, 3], [3, 0, 1, 2]],
+  [[[13, 1, 0], [16, 0, 3], [52, 4, 1], [14, 2, 1]], [4, -1, 2, 3], [3, 0, 1, 2]],
+  [[[40, 3, 2], [26, 1, 4], [25, 0, 1], [36, 3, 4]], [3, 2, -1, -4], [2, 3, 0, 1]],
+  [[[11, 3, 4], [32, 0, 4], [30, 2, 4], [16, 2, 3]], [-1, 2, -4, 3], [2, 0, 3, 1]],
+  [[[28, 2, 0], [13, 2, 0], [18, 3, 1], [21, 1, 0]], [1, 4, 2, -3], [0, 1, 2, 3]],
+  [[[52, 4, 3], [50, 3, 2], [14, 3, 2], [25, 1, 3]], [-4, -1, -2, 3], [0, 1, 3, 2]],
+  [[[11, 3, 0], [40, 1, 0], [30, 4, 3], [36, 2, 4]], [4, -3, -2, -1], [2, 3, 1, 0]],
+  [[[32, 3, 4], [26, 2, 1], [14, 0, 2], [21, 0, 4]], [-4, 3, -1, 2], [1, 0, 2, 3]],
+  [[[18, 2, 3], [28, 1, 2], [52, 1, 2], [13, 4, 1]], [-2, 1, -3, 4], [2, 1, 3, 0]],
+  [[[50, 1, 4], [16, 3, 4], [40, 2, 1], [11, 0, 2]], [3, -4, 1, 2], [0, 3, 1, 2]],
+  [[[36, 1, 3], [32, 1, 4], [30, 1, 3], [26, 3, 4]], [-4, 2, 1, -3], [2, 3, 0, 1]],
+  [[[25, 0, 4], [14, 1, 0], [52, 0, 4], [13, 3, 0]], [-4, 2, 1, -3], [3, 2, 0, 1]],
+  [[[50, 4, 0], [21, 2, 0], [16, 2, 1], [18, 2, 1]], [4, -2, -1, 3], [1, 2, 3, 0]],
+  [[[28, 4, 2], [32, 0, 2], [30, 0, 2], [11, 1, 2]], [3, -4, -2, -1], [3, 1, 2, 0]],
+  [[[40, 0, 2], [25, 4, 1], [26, 0, 4], [36, 1, 0]], [-2, 1, 3, 4], [1, 2, 3, 0]],
+  [[[49, 1, 3], [144, 4, 0], [120, 4, 3], [180, 0, 1]], [-3, -1, 2, -4], [3, 0, 1, 2]],
+  [[[81, 0, 2], [48, 3, 4], [42, 0, 1], [90, 3, 4]], [2, -1, -3, 4], [0, 3, 2, 1]],
+  [[[31, 2, 1], [45, 3, 4], [54, 2, 4], [64, 0, 2]], [4, -3, -1, 2], [3, 2, 1, 0]],
+  [[[29, 0, 1], [27, 0, 1], [72, 3, 2], [144, 4, 3]], [4, -3, -1, 2], [2, 1, 0, 3]],
+  [[[90, 2, 3], [42, 1, 2], [180, 3, 2], [120, 1, 4]], [1, 3, 4, -2], [1, 3, 2, 0]],
+  [[[49, 0, 1], [48, 2, 3], [81, 2, 1], [64, 0, 4]], [2, 4, 1, 3], [2, 1, 0, 3]],
+  [[[27, 2, 3], [31, 3, 2], [54, 3, 2], [29, 4, 0]], [3, -2, -4, 1], [3, 1, 2, 0]],
+  [[[72, 2, 0], [45, 4, 0], [48, 3, 0], [81, 1, 0]], [4, -2, 3, 1], [3, 0, 1, 2]],
+  [[[120, 0, 3], [144, 0, 3], [42, 4, 0], [90, 1, 4]], [2, -1, -3, 4], [0, 1, 3, 2]],
+  [[[180, 3, 4], [49, 2, 0], [45, 4, 2], [29, 3, 4]], [3, -1, -2, -4], [0, 2, 3, 1]],
+  [[[72, 3, 1], [31, 1, 0], [64, 1, 2], [54, 2, 0]], [1, -4, -2, 3], [0, 1, 2, 3]],
+  [[[27, 2, 0], [120, 2, 0], [42, 4, 3], [90, 2, 1]], [-1, 2, 4, -3], [1, 0, 3, 2]],
+  [[[48, 4, 2], [49, 2, 1], [180, 4, 1], [144, 1, 3]], [-2, 3, 1, -4], [1, 0, 3, 2]],
+  [[[81, 1, 3], [64, 2, 3], [31, 0, 4], [27, 4, 1]], [3, -2, -4, 1], [2, 1, 0, 3]],
+  [[[54, 0, 3], [45, 1, 0], [72, 2, 1], [29, 1, 2]], [3, -1, 2, -4], [3, 0, 1, 2]],
+  [[[180, 1, 2], [42, 2, 0], [90, 3, 1], [144, 2, 4]], [-2, 4, -3, 1], [1, 2, 3, 0]],
+  [[[49, 0, 4], [48, 4, 0], [81, 4, 0], [120, 2, 4]], [3, -4, -2, 1], [0, 3, 1, 2]],
+  [[[29, 1, 3], [45, 1, 2], [54, 0, 4], [31, 3, 0]], [1, 3, 4, 2], [1, 0, 2, 3]],
+  [[[72, 1, 0], [27, 4, 3], [64, 2, 4], [42, 3, 2]], [2, 4, 1, -3], [0, 2, 1, 3]],
+  [[[120, 1, 0], [180, 4, 0], [49, 4, 3], [81, 3, 0]], [4, 2, 3, -1], [3, 2, 1, 0]],
+  [[[144, 4, 1], [48, 2, 1], [90, 0, 1], [45, 0, 3]], [1, 4, 2, 3], [3, 2, 1, 0]],
+  [[[27, 4, 0], [29, 3, 0], [31, 1, 3], [72, 1, 4]], [-4, 3, 1, -2], [3, 1, 0, 2]],
+  [[[64, 1, 3], [54, 1, 2], [48, 0, 1], [120, 0, 4]], [2, 4, -3, 1], [1, 0, 2, 3]],
+  [[[180, 1, 3], [49, 0, 3], [144, 2, 3], [81, 4, 3]], [4, -1, -3, 2], [0, 3, 2, 1]],
+  [[[90, 0, 3], [42, 1, 3], [27, 4, 2], [72, 3, 4]], [4, 2, 3, -1], [2, 1, 3, 0]],
+  [[[29, 4, 2], [54, 0, 1], [45, 0, 2], [64, 1, 4]], [-4, 1, 3, -2], [1, 2, 3, 0]],
+  [[[31, 3, 4], [144, 0, 1], [81, 4, 2], [49, 1, 4]], [-3, 1, -4, 2], [1, 2, 3, 0]],
+  [[[48, 1, 3], [180, 2, 0], [120, 1, 3], [42, 2, 4]], [1, -3, 4, 2], [2, 1, 3, 0]],
+  [[[90, 0, 2], [31, 2, 0], [64, 0, 3], [45, 4, 1]], [2, 4, 1, -3], [0, 3, 1, 2]],
+  [[[54, 4, 1], [72, 2, 4], [27, 1, 3], [29, 2, 0]], [4, 3, 1, 2], [2, 3, 1, 0]]
+];
+const colors = ['#9ed7ff','#ffbfa5','#b9f6ce','#e3c1fa'];
+const sides = ['top','right','bottom','left'];
+const corners = [...document.querySelectorAll('.corner')];
+const guide = document.querySelector('#guide');
+const check = document.querySelector('#check');
+const instructions = 'Tap two tiles to swap. Tap the arrows to flip.';
+
+let tiles, selected, checks, solved;
+const slots = sides.map((side, index) => {
+  const slot = document.querySelector('#piece').content.firstElementChild.cloneNode(true);
+  slot.classList.add(side);
+  if (index % 2) slot.classList.add('vertical');
+  slot.querySelector('.pick').onclick = () => choose(index);
+  const flip = slot.querySelector('.flip');
+  flip.setAttribute('aria-label', 'Flip ' + side + ' tile');
+  flip.onclick = () => {
+    tiles[index].ends.reverse();
+    moved();
+  };
+  document.querySelector('.board').append(slot);
+  return slot;
+});
+
+const get = id => document.getElementById(id);
+const dayMs = 86400000;
+const launch = Date.UTC(2027, 0, 1);
+const prefix = 'number-knot.daily.v1.';
+const records = new Map();
+let day, initial, stats;
+const puzzleNumber = () => day >= 0 ? day+1 : modulo(day, schedule.length)+1;
+const today = () => Math.floor((Date.now() - launch) / dayMs);
+const modulo = (n, size) => ((n % size) + size) % size;
+const boardIds = () => tiles.map(tile => tile.ends[0].id);
+const marks = () => corners.map(c => c.dataset.checked || '');
+function valid(record) {
+  return record && Number.isSafeInteger(record.checks) && record.checks >= 0 &&
+    typeof record.solved === 'boolean' && (!record.solved || record.checks > 0) &&
+    Array.isArray(record.board) && record.board.length === 4 &&
+    record.board.every(n => Number.isInteger(n) && Math.abs(n) <= 4 && n !== 0) &&
+    new Set(record.board.map(Math.abs)).size === 4 &&
+    Array.isArray(record.marks) && record.marks.length === 4;
+}
+function warn() {
+  get('warning').textContent = 'Storage unavailable. Progress will last for this tab only.';
+}
+function readRecord(key,value) {
+  if (!key?.startsWith(prefix)) return;
+  const index = Number(key.slice(prefix.length));
+  if (!Number.isSafeInteger(index)) return;
+  if (value === null) return records.delete(index);
+  try {
+    const record = JSON.parse(value);
+    if (valid(record)) records.set(index,record);
+  } catch {
+    // Discard an unreadable day without losing the rest of the history.
+  }
+}
+function loadHistory() {
+  try {
+    for (let i=0; i<localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key?.startsWith(prefix)) readRecord(key, localStorage.getItem(key));
+    }
+  } catch { warn(); }
+}
+// Send only a fixed event name. Ignore network failures during offline play.
+function countEvent(event) {
+  if (location.hostname !== 'abhijeet452.github.io') return;
+  fetch('https://hits.sh/abhijeet452.github.io/number-knot-daily/' + event + '.svg', {
+    mode:'no-cors', credentials:'omit', referrerPolicy:'no-referrer',
+    cache:'no-store', keepalive:true
+  }).catch(()=>{});
+}
+function save() {
+  const started = records.has(day);
+  const key = prefix + day;
+  const record = {board:boardIds(), checks, solved, marks:marks()};
+  try {
+    readRecord(key,localStorage.getItem(key));
+    const prior = records.get(day);
+    if (prior?.solved || prior?.checks > checks) return start();
+    localStorage.setItem(key,JSON.stringify(record));
+  } catch { warn(); }
+  if (!started) countEvent('starts');
+  if (solved) countEvent('solves');
+  records.set(day,record);
+  updateStats();
+}
+function updateStats() {
+  const played = [...records.keys()].filter(index => index <= day).sort((a,b)=>a-b);
+  let wins=0, run=0, longest=0, last=-Infinity, best=Infinity;
+  for (const index of played) {
+    const record = records.get(index);
+    if (!record.solved) continue;
+    wins++;
+    run = index === last + 1 ? run + 1 : 1;
+    last = index;
+    longest = Math.max(longest,run);
+    best = Math.min(best,record.checks);
+  }
+  const current = day-last <= 1 ? run : 0;
+  stats = {current};
+  get('streak').textContent = current + '-day streak · Stats';
+  const items = [
+    ['Played',played.length],['Solved',wins],
+    ['Win rate',played.length ? Math.round(100*wins/played.length)+'%' : '—'],
+    ['Fewest checks',wins ? best : '—'],['Current streak',current],['Best streak',longest]
+  ];
+  get('numbers').replaceChildren(...items.map(([label,value])=>{
+    const item = document.createElement('div');
+    const dt = document.createElement('dt');
+    const dd = document.createElement('dd');
+    dt.textContent=label;
+    dd.textContent=value;
+    item.append(dt,dd);
+    return item;
+  }));
+}
+function start() {
+  day = today();
+  const slot = modulo(day,schedule.length);
+  const [clues, layout, palette] = schedule[slot];
+  const level = ['Easy','Medium','Hard'][Math.floor(slot/30)];
+  get('edition').textContent = 'Puzzle #' + puzzleNumber() + ' · ' + level;
+  const cycle = Math.floor(day/schedule.length);
+  const pairs = clues.map(([number,a,b]) => [a,b].map(i=>({
+    number, text:bank[number][modulo(i+cycle,5)]
+  })));
+  const pieces = pairs.map((pair,i)=>[
+    {...pair[0],id:i+1}, {...pairs[(i+1)%4][1],id:-(i+1)}
+  ]);
+  function makeTiles(ids) {
+    return ids.map(id=>{
+      const i = Math.abs(id)-1;
+      const ends = pieces[i].slice();
+      return {color:colors[palette[i]], ends:id<0 ? ends.reverse() : ends};
+    });
+  }
+  const record = records.get(day);
+  initial = makeTiles(layout);
+  tiles = makeTiles(record?.board || layout);
+  selected = null;
+  checks = record?.checks || 0;
+  solved = Boolean(record?.solved);
+  corners.forEach((corner,i)=>corner.dataset.checked = record?.marks[i] || '');
+  const count = showCorners(solved);
+  if (solved && count !== 4) {
+    records.delete(day);
+    try {localStorage.removeItem(prefix+day);} catch {warn();}
+    return start();
+  }
+  updateStats();
+  guide.textContent = solved ? winText() : instructions;
+  paint();
+}
+function fitClues() {
+  for (const slot of slots) {
+    const pick = slot.querySelector('.pick');
+    pick.style.fontSize = '';
+    let size = parseFloat(getComputedStyle(pick).fontSize);
+    const spans = [...pick.children];
+    while (size > 10 && spans.some(s=>s.scrollWidth>s.clientWidth+1 || s.scrollHeight>s.clientHeight+1)) {
+      size -= .5;
+      pick.style.fontSize = size+'px';
+    }
+  }
+}
+function paint() {
+  slots.forEach((slot, index) => {
+    const tile = tiles[index];
+    slot.style.background = tile.color;
+    slot.classList.toggle('selected', index === selected);
+    const pick = slot.querySelector('.pick');
+    pick.setAttribute('aria-pressed', index === selected);
+    pick.setAttribute('aria-label', sides[index] + ' tile, ' + tile.ends.map(end => end.text).join(', '));
+    tile.ends.forEach((end, i) => pick.children[i].textContent = end.text);
+    for (const button of slot.children) button.disabled = solved;
+  });
+  get('reset').disabled = solved;
+  check.textContent = solved ? 'Share result' : 'Check loop';
+  get('attempts').textContent = checkText();
+  fitClues();
+}
+function checkText() {
+  return checks + (checks === 1 ? ' check' : ' checks');
+}
+function winText() {
+  return 'Loop closed in ' + checkText() + '!';
+}
+function choose(index) {
+  if (selected !== null && selected !== index) {
+    [tiles[selected], tiles[index]] = [tiles[index], tiles[selected]];
+    moved();
+    return;
+  }
+  selected = selected === index ? null : index;
+  guide.textContent = selected === null ? instructions : 'Tap another tile to swap, or tap again to cancel.';
+  paint();
+}
+
+// Keep a checked corner visible while its two clues stay in place.
+function pairs() {
+  const [top,right,bottom,left] = tiles.map(tile => tile.ends);
+  return [[left[0],top[0]],[top[1],right[0]],[right[1],bottom[1]],[bottom[0],left[1]]];
+}
+
+function showCorners(reveal) {
+  let count = 0;
+  pairs().forEach(([a,b], i) => {
+    const corner = corners[i];
+    const signature = a.text + '|' + b.text;
+    const known = reveal || corner.dataset.checked === signature;
+    const match = a.number === b.number;
+    if (known && match) count++;
+    corner.dataset.checked = known ? signature : '';
+    corner.textContent = known ? (match ? a.number : '×') : '?';
+    corner.classList.toggle('correct', known && match);
+    corner.classList.toggle('wrong', known && !match);
+  });
+  document.querySelector('#score').textContent = count + '/4';
+  document.querySelector('#label').textContent = count === 1 ? 'match' : 'matches';
+  return count;
+}
+
+function moved() {
+  selected = null;
+  guide.textContent = instructions;
+  showCorners(false);
+  paint();
+  save();
+}
+check.onclick = () => {
+  if (solved) return openResult();
+  selected = null;
+  checks++;
+  const count = showCorners(true);
+  solved = count === 4;
+  guide.textContent = solved ? winText() : count ? count+' of 4 correct. Try the corners marked ×.' : 'No matches yet. Try swapping two tiles.';
+  paint();
+  save();
+};
+get('reset').onclick = () => {
+  tiles = initial.map(tile=>({...tile,ends:tile.ends.slice()}));
+  corners.forEach(c=>c.dataset.checked='');
+  selected = null;
+  showCorners(false);
+  guide.textContent = instructions;
+  paint();
+  if (records.has(day)) save();
+};
+get('help').onclick = () => get('rules').showModal();
+get('stats').onclick = () => get('history').showModal();
+function openResult() {
+  const lines = [
+    'Number Knot Daily #' + puzzleNumber(),
+    '🟢━━🟢','┃ 🔄 ┃','🟢━━🟢',
+    'Solved in '+checkText(),
+    '🔥 '+stats.current+'-day streak'
+  ];
+  if (/^https?:$/.test(location.protocol) && !['localhost','127.0.0.1','[::1]'].includes(location.hostname)) {
+    lines.push(location.origin+location.pathname);
+  }
+  get('message').value = lines.join('\n');
+  get('feedback').textContent = '';
+  get('share').hidden = !navigator.share;
+  get('results').showModal();
+}
+get('copy').onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(get('message').value);
+    get('feedback').textContent = 'Copied!';
+  } catch {
+    get('message').focus();
+    get('message').select();
+    get('feedback').textContent = 'Use Copy on the selected text.';
+  }
+};
+get('share').onclick = async () => {
+  try {
+    await navigator.share({text:get('message').value});
+  } catch(error) {
+    if (error.name !== 'AbortError') get('feedback').textContent = 'Try Copy instead.';
+  }
+};
+function tick() {
+  const changed = day !== today();
+  if (changed) {
+    document.querySelectorAll('dialog[open]').forEach(dialog=>dialog.close());
+    start();
+  }
+  const seconds = Math.max(0,Math.ceil((launch+(day+1)*dayMs-Date.now())/1000));
+  get('timer').textContent = [Math.floor(seconds/3600), Math.floor(seconds/60)%60, seconds%60]
+    .map(n=>String(n).padStart(2,'0')).join(':');
+  return changed;
+}
+document.addEventListener('click',event=>{
+  if (tick()) {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }
+},true);
+window.addEventListener('storage',event=>{
+  if (!event.key) {
+    records.clear();
+    loadHistory();
+    start();
+  } else if (event.key.startsWith(prefix)) {
+    readRecord(event.key,localStorage.getItem(event.key));
+    if (event.key===prefix+day) start();
+    else updateStats();
+  }
+});
+document.addEventListener('visibilitychange',tick);
+window.addEventListener('resize',fitClues);
+loadHistory();
+tick();
+setInterval(tick,1000);
+countEvent('views');
+
+</script>
+</body>
+</html>
