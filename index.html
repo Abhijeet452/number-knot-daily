@@ -3,13 +3,43 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Number Knot Daily</title>
-<meta name="description" content="Swap and flip four tiles to match trivia clues with the same numerical answer. Close the loop in as few checks as possible. A free new puzzle every day.">
-<meta property="og:title" content="Number Knot Daily">
-<meta property="og:description" content="Eight clues. Four hidden numbers. Swap and flip the tiles to close today’s loop.">
-<meta property="og:type" content="website">
-<meta property="og:url" content="https://abhijeet452.github.io/number-knot-daily/">
+<title>Number Knot Daily – Free Daily Trivia &amp; Number Puzzle</title>
+<meta name="description" content="Match eight trivia clues in pairs by their numerical answers. Swap and flip four tiles to close the loop. Play a free puzzle every day without signing in.">
+<meta name="robots" content="max-image-preview:large">
 <link rel="canonical" href="https://abhijeet452.github.io/number-knot-daily/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Number Knot Daily">
+<meta property="og:url" content="https://abhijeet452.github.io/number-knot-daily/">
+<meta property="og:title" content="Number Knot Daily – Free Daily Trivia Puzzle">
+<meta property="og:description" content="Match eight trivia clues in pairs by their numerical answers. Swap and flip four tiles to close the loop. Play a free puzzle every day without signing in.">
+<meta property="og:image" content="https://abhijeet452.github.io/number-knot-daily/preview.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Number Knot Daily with four colorful trivia tiles around a loop and four corners to solve">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Number Knot Daily – Free Daily Trivia Puzzle">
+<meta name="twitter:description" content="Match eight trivia clues in pairs by their numerical answers. Swap and flip four tiles to close the loop. Play a free puzzle every day without signing in.">
+<meta name="twitter:image" content="https://abhijeet452.github.io/number-knot-daily/preview.png">
+<meta name="twitter:image:alt" content="Number Knot Daily with four colorful trivia tiles around a loop and four corners to solve">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoGame",
+  "name": "Number Knot Daily",
+  "url": "https://abhijeet452.github.io/number-knot-daily/",
+  "description": "Match eight trivia clues in pairs by their numerical answers. Swap and flip four tiles to close the loop. Play a free puzzle every day without signing in.",
+  "inLanguage": "en",
+  "genre": [
+    "Trivia",
+    "Puzzle"
+  ],
+  "gamePlatform": "Web browser",
+  "isAccessibleForFree": true,
+  "image": "https://abhijeet452.github.io/number-knot-daily/preview.png",
+  "playMode": "https://schema.org/SinglePlayer"
+}
+</script>
 <style>
 :root {
   --ink: #041337;
@@ -255,7 +285,8 @@ h1 {font-size: 9.45cqw; letter-spacing: -.045em}
       <span id="streak"></span>
     </button>
   </nav>
-  <p class="subtitle">Connect clues with the same number.</p>
+  <p class="subtitle">Pair trivia clues with the same number.</p>
+  <noscript>Enable JavaScript to swap and flip the tiles in today’s daily trivia puzzle.</noscript>
   <div class="board" role="group" aria-label="Trivia tiles">
     <svg class="wires" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
       <path d="M10 23V10H20 M80 10H90V23 M90 77V90H80 M20 90H10V77"/>
@@ -299,10 +330,10 @@ h1 {font-size: 9.45cqw; letter-spacing: -.045em}
 </template>
 <dialog id="rules" aria-labelledby="heading">
   <h2 id="heading">How to play</h2>
-  <p>Follow the line around each corner. The two clues it connects must have the same number as their answer.</p>
+  <p>Number Knot Daily is a free trivia puzzle. Everyone gets the same eight clues each day. Follow the line around each corner and match two clues with the same numerical answer.</p>
   <p>For example, wheels on a bicycle and wings on a bird both give <b>2</b>.</p>
   <p>Tap two tiles to swap them. Tap a tile’s arrows to reverse its clues. <b>Check loop</b> shows a number for each match and a × for each miss.</p>
-  <p>Match all four corners to win. Each check counts toward your score. Reset restores the tiles and keeps your check count. A new puzzle opens at midnight UTC.</p>
+  <p>Match all four corners to win. Each check counts toward your score. Reset restores the tiles and keeps your check count. A new puzzle opens at midnight UTC. Play without an account and share your score without revealing any answers.</p>
   <form method="dialog"><button>Got it</button></form>
 </dialog>
 <script>
