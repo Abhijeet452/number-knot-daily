@@ -274,12 +274,36 @@ textarea {resize:none; border:1px solid #04133745; border-radius:12px; padding:1
 }
 h1 {font-size: 9.45cqw; letter-spacing: -.045em}
 @media (max-height:650px) and (max-width:510px) {h1 {font-size:8.7cqw}}
+.modes {
+  display: flex;
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+  padding: 2px;
+  margin: 2.3cqw auto 1.2cqw;
+  width: fit-content;
+  font: 700 clamp(14px, 3.2cqw, 18px) var(--sans);
+}
+.modes button {padding: .48em 1.4em; border-radius: 999px}
+.modes [aria-pressed="true"] {background:var(--ink); color:var(--paper)}
+.modes button:focus-visible {outline-offset: 1px}
+#skip {text-decoration: underline; text-underline-offset: .2em; padding: 6px}
+main {width:min(95vw, max(355px,62svh),645px)}
+nav {margin-top: 0}
+@media(max-height: 660px) {
+  .modes {margin: 5px auto}
+  #stats {min-height: 32px}
+  .subtitle {margin: 1cqw 0 3cqw}
+}
 </style>
 </head>
 <body>
 <main>
   <h1>Number <i>Knot</i> Daily</h1>
-  <nav aria-label="Daily puzzle">
+  <div class="modes" role="group" aria-label="Game mode">
+    <button id="daily" aria-pressed="true">Daily</button>
+    <button id="practice" aria-pressed="false">Practice</button>
+  </div>
+  <nav aria-label="Puzzle and daily stats">
     <span id="edition"></span>
     <button id="stats" aria-label="View statistics">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20v-6m8 6V4m8 16V9" stroke-width="4"/></svg>
@@ -304,13 +328,13 @@ h1 {font-size: 9.45cqw; letter-spacing: -.045em}
     <button class="primary" id="check">Check loop</button>
     <button class="tool" id="help" aria-label="How to play">?</button>
   </div>
-  <footer><span id="attempts"></span> · Next loop in <span id="timer"></span></footer>
+  <footer><span id="attempts"></span> · <span id="countdown">Next loop in <span id="timer"></span></span><button id="skip" hidden>Skip puzzle</button><span id="practiceDone" hidden>Practice complete</span></footer>
   <p id="warning" role="alert"></p>
 </main>
 <dialog id="history" aria-labelledby="statsTitle">
-  <h2 id="statsTitle">Your stats</h2>
+  <h2 id="statsTitle">Daily stats</h2>
   <dl id="numbers"></dl>
-  <p class="note">A day counts once you move a tile or check the loop. Solve on consecutive UTC days to grow your streak. Stats stay in this browser. Hits counts page loads, starts and solves in aggregate.</p>
+  <p class="note">Only daily puzzles count. A day counts once you move a tile or check the loop. Solve on consecutive UTC days to grow your streak. Stats stay in this browser. Hits counts page loads, starts and solves in aggregate.</p>
   <form method="dialog"><button>Back to puzzle</button></form>
 </dialog>
 <dialog id="results" aria-labelledby="resultTitle">
@@ -335,6 +359,7 @@ h1 {font-size: 9.45cqw; letter-spacing: -.045em}
   <p>For example, wheels on a bicycle and wings on a bird both give <b>2</b>.</p>
   <p>Tap two tiles to swap them. Tap a tile’s arrows to reverse its clues. <b>Check loop</b> shows a number for each match and a × for each miss.</p>
   <p>Match all four corners to win. Each check counts toward your score. Reset restores the tiles and keeps your check count. A new puzzle opens at midnight UTC. Play without an account and share your score without revealing any answers.</p>
+  <p>Practice gives you unlimited puzzles. You can skip a puzzle or return to Daily at any time. Only Daily affects your streak and stats.</p>
   <form method="dialog"><button>Got it</button></form>
 </dialog>
 <script>
@@ -504,6 +529,73 @@ const launch = Date.UTC(2027, 0, 1);
 const prefix = 'number-knot.daily.v1.';
 const records = new Map();
 let day, initial, stats;
+const practiceKey = 'number-knot.practice.v1';
+let practicing = false;
+let practiceRound;
+
+function shuffled(items) {
+  const result = items.slice();
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
+}
+
+function newPractice() {
+  // Mixed tiers keep practice distinct from every single-tier daily puzzle.
+  const numbers = Object.keys(bank).map(Number);
+  const groups = [0, 30, 60].map(offset =>
+    new Set(schedule.slice(offset, offset+30).flatMap(([clues])=>clues.map(([n])=>n))));
+  const chosen = groups.map(group=>shuffled([...group])[0]);
+  chosen.push(shuffled(numbers.filter(n=>!chosen.includes(n)))[0]);
+  const clues = shuffled(chosen).map(n=>[n,...shuffled([0,1,2,3,4]).slice(0,2)]);
+  const layout = schedule[Math.floor(Math.random()*schedule.length)][1];
+  practiceRound = {
+    number: (practiceRound?.number || 0) + 1,
+    puzzle: [clues,layout,shuffled([0,1,2,3])]
+  };
+}
+
+function storePractice() {
+  try {
+    sessionStorage.setItem(practiceKey, JSON.stringify({practicing,practiceRound}));
+  } catch { warn(); }
+}
+
+function restorePractice() {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(practiceKey));
+    if (!saved?.practiceRound) return;
+    const round = saved.practiceRound;
+    const [clues,layout,palette] = round.puzzle;
+    if (!Number.isSafeInteger(round.number) || round.number < 1 ||
+        !Array.isArray(clues) || clues.length !== 4 ||
+        new Set(clues.map(([n])=>n)).size !== 4 ||
+        !clues.every(([n,a,b])=>bank[n]?.[a] && bank[n]?.[b] && a!==b) ||
+        !schedule.some(([,ids])=>ids.join()===layout.join()) ||
+        palette.slice().sort().join() !== '0,1,2,3' ||
+        (round.record && !valid(round.record))) return;
+    practiceRound = round;
+    practicing = saved.practicing === true;
+  } catch { /* Start on Daily if the session is unavailable. */ }
+}
+
+function switchMode(practice) {
+  if (practicing === practice) return;
+  practicing = practice;
+  if (practice && !practiceRound) newPractice();
+  storePractice();
+  start();
+}
+function nextPractice() {
+  newPractice();
+  storePractice();
+  start();
+}
+get('daily').onclick = () => switchMode(false);
+get('practice').onclick = () => switchMode(true);
+get('skip').onclick = nextPractice;
 const puzzleNumber = () => day >= 0 ? day+1 : modulo(day, schedule.length)+1;
 const today = () => Math.floor((Date.now() - launch) / dayMs);
 const modulo = (n, size) => ((n % size) + size) % size;
@@ -549,6 +641,11 @@ function countEvent(event) {
   }).catch(()=>{});
 }
 function save() {
+  if (practicing) {
+    practiceRound.record = {board:boardIds(), checks, solved, marks:marks()};
+    storePractice();
+    return;
+  }
   const started = records.has(day);
   const key = prefix + day;
   const record = {board:boardIds(), checks, solved, marks:marks()};
@@ -596,10 +693,12 @@ function updateStats() {
 function start() {
   day = today();
   const slot = modulo(day,schedule.length);
-  const [clues, layout, palette] = schedule[slot];
+  const [clues, layout, palette] = practicing ? practiceRound.puzzle : schedule[slot];
   const level = ['Easy','Medium','Hard'][Math.floor(slot/30)];
-  get('edition').textContent = 'Puzzle #' + puzzleNumber() + ' · ' + level;
-  const cycle = Math.floor(day/schedule.length);
+  get('daily').setAttribute('aria-pressed', !practicing);
+  get('practice').setAttribute('aria-pressed', practicing);
+  get('edition').textContent = practicing ? 'Practice #' + practiceRound.number : 'Puzzle #' + puzzleNumber() + ' · ' + level;
+  const cycle = practicing ? 0 : Math.floor(day/schedule.length);
   const pairs = clues.map(([number,a,b]) => [a,b].map(i=>({
     number, text:bank[number][modulo(i+cycle,5)]
   })));
@@ -613,7 +712,7 @@ function start() {
       return {color:colors[palette[i]], ends:id<0 ? ends.reverse() : ends};
     });
   }
-  const record = records.get(day);
+  const record = practicing ? practiceRound.record : records.get(day);
   initial = makeTiles(layout);
   tiles = makeTiles(record?.board || layout);
   selected = null;
@@ -622,6 +721,7 @@ function start() {
   corners.forEach((corner,i)=>corner.dataset.checked = record?.marks[i] || '');
   const count = showCorners(solved);
   if (solved && count !== 4) {
+    if (practicing) return nextPractice();
     records.delete(day);
     try {localStorage.removeItem(prefix+day);} catch {warn();}
     return start();
@@ -654,7 +754,10 @@ function paint() {
     for (const button of slot.children) button.disabled = solved;
   });
   get('reset').disabled = solved;
-  check.textContent = solved ? 'Share result' : 'Check loop';
+  check.textContent = solved ? (practicing ? 'Next puzzle' : 'Share result') : 'Check loop';
+  get('countdown').hidden = practicing;
+  get('skip').hidden = !practicing || solved;
+  get('practiceDone').hidden = !practicing || !solved;
   get('attempts').textContent = checkText();
   fitClues();
 }
@@ -707,7 +810,7 @@ function moved() {
   save();
 }
 check.onclick = () => {
-  if (solved) return openResult();
+  if (solved) return practicing ? nextPractice() : openResult();
   selected = null;
   checks++;
   const count = showCorners(true);
@@ -723,7 +826,7 @@ get('reset').onclick = () => {
   showCorners(false);
   guide.textContent = instructions;
   paint();
-  if (records.has(day)) save();
+  if (practicing || records.has(day)) save();
 };
 get('help').onclick = () => get('rules').showModal();
 get('stats').onclick = () => get('history').showModal();
@@ -761,6 +864,11 @@ get('share').onclick = async () => {
 };
 function tick() {
   const changed = day !== today();
+  if (changed && practicing) {
+    day = today();
+    updateStats();
+    return false;
+  }
   if (changed) {
     document.querySelectorAll('dialog[open]').forEach(dialog=>dialog.close());
     start();
@@ -783,13 +891,15 @@ window.addEventListener('storage',event=>{
     start();
   } else if (event.key.startsWith(prefix)) {
     readRecord(event.key,localStorage.getItem(event.key));
-    if (event.key===prefix+day) start();
+    if (!practicing && event.key===prefix+day) start();
     else updateStats();
   }
 });
 document.addEventListener('visibilitychange',tick);
 window.addEventListener('resize',fitClues);
 loadHistory();
+restorePractice();
+start();
 tick();
 setInterval(tick,1000);
 countEvent('views');
